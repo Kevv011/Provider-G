@@ -58,4 +58,15 @@ class StorePurchasePlanRequest extends FormRequest
             'fiscal_year.unique' => 'Tu unidad ya tiene un plan de compra para este año. Ábrelo desde el listado para agregar productos.',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'organizational_unit_id' => 'unidad organizativa',
+            'fiscal_year' => 'año fiscal',
+        ];
+    }
 }

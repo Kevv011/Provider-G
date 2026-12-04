@@ -22,7 +22,21 @@ trait ProductValidationRules
             ],
             'unit_of_measure' => ['required', Rule::enum(UnitOfMeasure::class)],
             'reference_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
-            'is_active' => ['sometimes', 'boolean'],
+            'is_active' => ['required', 'boolean'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_image' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'unit_of_measure' => 'unidad de medida',
+            'reference_price' => 'precio de referencia',
+            'image' => 'imagen',
         ];
     }
 }

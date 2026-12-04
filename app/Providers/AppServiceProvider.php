@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\RoleName;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Superadmin tiene acceso total sin asignarle permisos uno a uno.
         Gate::before(fn (User $user): ?bool => $user->hasRole(RoleName::Superadmin) ? true : null);
+
+        // Los resources individuales llegan a Inertia sin envoltura "data".
+        JsonResource::withoutWrapping();
     }
 
     /**

@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\PermissionName;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OrganizationalUnitController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchasePlanController;
@@ -10,15 +10,11 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'Welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::resource('organizational-units', OrganizationalUnitController::class)
-        ->except('show')
-        ->middleware('can:'.PermissionName::ManageOrganizationalUnits->value);
-
-    Route::resource('products', ProductController::class)
-        ->except('show')
-        ->middleware('can:'.PermissionName::ManageProducts->value);
+    // Permisos definidos en cada controlador (HasMiddleware).
+    Route::resource('organizational-units', OrganizationalUnitController::class)->except('show');
+    Route::resource('products', ProductController::class)->except('show');
 
     // Acceso a planes controlado por PurchasePlanPolicy.
     Route::resource('purchase-plans', PurchasePlanController::class)->except(['edit', 'update']);

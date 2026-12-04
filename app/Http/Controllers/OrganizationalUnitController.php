@@ -2,25 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Http\Requests\StoreOrganizationalUnitRequest;
 use App\Http\Requests\UpdateOrganizationalUnitRequest;
+use App\Http\Resources\OrganizationalUnitResource;
 use App\Models\OrganizationalUnit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class OrganizationalUnitController extends Controller
+class OrganizationalUnitController extends Controller implements HasMiddleware
 {
+    /**
+     * @return list<Middleware>
+     */
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:'.PermissionName::ViewOrganizationalUnits->value, only: ['index']),
+            new Middleware('can:'.PermissionName::ManageOrganizationalUnits->value, except: ['index']),
+        ];
+    }
+
     /**
      * Lista el catálogo de unidades organizativas.
      */
     public function index(): Response
     {
         return Inertia::render('organizational-units/Index', [
-            'organizationalUnits' => OrganizationalUnit::query()
-                ->withCount(['users', 'purchasePlans'])
-                ->orderBy('name')
-                ->paginate(15),
+            'organizationalUnits' => OrganizationalUnitResource::collection(
+                OrganizationalUnit::query()
+                    ->withCount(['users', 'purchasePlans'])
+                    ->orderBy('name')
+                    ->paginate(15)
+            ),
         ]);
     }
 
@@ -50,7 +67,7 @@ class OrganizationalUnitController extends Controller
     public function edit(OrganizationalUnit $organizationalUnit): Response
     {
         return Inertia::render('organizational-units/Edit', [
-            'organizationalUnit' => $organizationalUnit,
+            'organizationalUnit' => OrganizationalUnitResource::make($organizationalUnit),
         ]);
     }
 

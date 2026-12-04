@@ -38,4 +38,16 @@ trait PurchasePlanItemValidationRules
             'product_id.exists' => 'El producto seleccionado no está habilitado en el catálogo.',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'product_id' => 'producto',
+            'unit_price' => 'precio unitario',
+            'quantity' => 'cantidad',
+        ];
+    }
 }

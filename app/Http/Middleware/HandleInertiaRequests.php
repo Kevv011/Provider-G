@@ -2,8 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\PermissionName;
+use App\Enums\RoleName;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Spatie\Permission\Models\Permission;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -40,8 +44,32 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'roles' => fn () => $request->user()?->getRoleNames() ?? [],
+                'permissions' => fn () => $this->permissionsFor($request->user()),
+                'organizationalUnit' => fn () => $request->user()?->organizationalUnit()->first(['id', 'name', 'code']),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Permisos del usuario; superadmin recibe todos.
+     *
+     * @return array<int, string>
+     */
+    private function permissionsFor(?User $user): array
+    {
+        if ($user === null) {
+            return [];
+        }
+
+        if ($user->hasRole(RoleName::Superadmin)) {
+            return PermissionName::values();
+        }
+
+        return $user->getAllPermissions()
+            ->map(fn (Permission $permission): string => $permission->name)
+            ->values()
+            ->all();
     }
 }

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
-use App\Enums\PurchasePlanStatus;
 use App\Http\Requests\StorePurchasePlanRequest;
+use App\Http\Resources\OrganizationalUnitResource;
+use App\Http\Resources\ProductResource;
+use App\Http\Resources\PurchasePlanResource;
 use App\Models\OrganizationalUnit;
 use App\Models\Product;
 use App\Models\PurchasePlan;
@@ -26,27 +28,31 @@ class PurchasePlanController extends Controller
         $user = $request->user();
         $fiscalYear = $request->integer('fiscal_year') ?: null;
         $organizationalUnitId = $request->integer('organizational_unit_id') ?: null;
+        $canViewAll = $user->can(PermissionName::ViewAllPurchasePlans);
 
         return Inertia::render('purchase-plans/Index', [
-            'purchasePlans' => PurchasePlan::query()
-                ->visibleTo($user)
-                ->with('organizationalUnit:id,name,code')
-                ->withCount('items')
-                ->withSum('items as total_amount', 'total')
-                ->when($fiscalYear, fn ($query) => $query->where('fiscal_year', $fiscalYear))
-                ->when($organizationalUnitId, fn ($query) => $query->where('organizational_unit_id', $organizationalUnitId))
-                ->orderByDesc('fiscal_year')
-                ->paginate(15)
-                ->withQueryString(),
+            'purchasePlans' => PurchasePlanResource::collection(
+                PurchasePlan::query()
+                    ->visibleTo($user)
+                    ->with('organizationalUnit:id,name,code')
+                    ->withCount('items')
+                    ->withSum('items as total_amount', 'total')
+                    ->when($fiscalYear, fn ($query) => $query->where('fiscal_year', $fiscalYear))
+                    ->when($canViewAll && $organizationalUnitId, fn ($query) => $query->where('organizational_unit_id', $organizationalUnitId))
+                    ->orderByDesc('fiscal_year')
+                    ->orderBy('organizational_unit_id')
+                    ->paginate(15)
+                    ->withQueryString()
+            ),
             'filters' => [
                 'fiscal_year' => $fiscalYear,
                 'organizational_unit_id' => $organizationalUnitId,
             ],
+            'fiscalYears' => PurchasePlan::query()->visibleTo($user)->distinct()->orderByDesc('fiscal_year')->pluck('fiscal_year'),
             // Filtro por unidad solo para quien ve todos los planes.
-            'organizationalUnits' => $user->can(PermissionName::ViewAllPurchasePlans)
-                ? OrganizationalUnit::query()->orderBy('name')->get(['id', 'name', 'code'])
+            'organizationalUnits' => $canViewAll
+                ? OrganizationalUnitResource::collection(OrganizationalUnit::query()->orderBy('name')->get())
                 : [],
-            'statuses' => PurchasePlanStatus::options(),
         ]);
     }
 
@@ -58,13 +64,17 @@ class PurchasePlanController extends Controller
         Gate::authorize('create', PurchasePlan::class);
 
         $user = $request->user();
+        $user->load('organizationalUnit');
 
         return Inertia::render('purchase-plans/Create', [
+            'fiscalYears' => range(now()->year, now()->addYears(5)->year),
             'defaultFiscalYear' => now()->addYear()->year,
-            'userOrganizationalUnit' => $user->organizationalUnit()->first(['id', 'name', 'code']),
-            // Solo superadmin (sin unidad) elige la unidad del plan.
+            'userOrganizationalUnit' => $user->organizationalUnit
+                ? OrganizationalUnitResource::make($user->organizationalUnit)
+                : null,
+            // Solo un usuario sin unidad (superadmin) elige la unidad del plan.
             'organizationalUnits' => $user->organizational_unit_id === null
-                ? OrganizationalUnit::query()->active()->orderBy('name')->get(['id', 'name', 'code'])
+                ? OrganizationalUnitResource::collection(OrganizationalUnit::query()->active()->orderBy('name')->get())
                 : [],
         ]);
     }
@@ -91,21 +101,18 @@ class PurchasePlanController extends Controller
     {
         Gate::authorize('view', $purchasePlan);
 
-        $purchasePlan->load([
-            'organizationalUnit:id,name,code',
-            'creator:id,name',
-            'items' => fn ($query) => $query->with('product:id,name,unit_of_measure')->orderBy('id'),
-        ]);
+        $purchasePlan
+            ->load([
+                'organizationalUnit',
+                'creator',
+                'items' => fn ($query) => $query->with('product')->orderBy('id'),
+            ])
+            ->loadSum('items as total_amount', 'total');
 
         return Inertia::render('purchase-plans/Show', [
-            'purchasePlan' => $purchasePlan,
-            'totalAmount' => $purchasePlan->items->sum(fn ($item) => (float) $item->total),
+            'purchasePlan' => PurchasePlanResource::make($purchasePlan),
             'canUpdate' => Gate::allows('update', $purchasePlan),
-            'statuses' => PurchasePlanStatus::options(),
-            'products' => Product::query()
-                ->active()
-                ->orderBy('name')
-                ->get(['id', 'name', 'unit_of_measure', 'reference_price']),
+            'products' => ProductResource::collection(Product::query()->active()->orderBy('name')->get()),
         ]);
     }
 

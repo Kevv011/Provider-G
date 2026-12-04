@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { Building2, ClipboardList, LayoutGrid, Package } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import {
@@ -14,29 +14,66 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useHasPermission } from '@/composables/useHasPermission';
+import { Permission } from '@/lib/permissions';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import { index as organizationalUnitsIndex } from '@/routes/organizational-units';
+import { index as productsIndex } from '@/routes/products';
+import { index as purchasePlansIndex } from '@/routes/purchase-plans';
+import type { NavGroup } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const { hasAnyPermission } = useHasPermission();
+
+// Layout único: cada ítem declara los permisos que lo hacen visible.
+const navGroups: NavGroup[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
+        label: 'General',
+        items: [{ title: 'Inicio', href: dashboard(), icon: LayoutGrid }],
+    },
+    {
+        label: 'Planificación',
+        items: [
+            {
+                title: 'Planes de compra',
+                href: purchasePlansIndex(),
+                icon: ClipboardList,
+                permissions: [
+                    Permission.ViewAllPurchasePlans,
+                    Permission.ManageOwnPurchasePlans,
+                ],
+            },
+        ],
+    },
+    {
+        label: 'Catálogos',
+        items: [
+            {
+                title: 'Productos',
+                href: productsIndex(),
+                icon: Package,
+                permissions: [Permission.ViewProducts],
+            },
+            {
+                title: 'Unidades organizativas',
+                href: organizationalUnitsIndex(),
+                icon: Building2,
+                permissions: [Permission.ViewOrganizationalUnits],
+            },
+        ],
     },
 ];
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
-];
+const visibleGroups = computed(() =>
+    navGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter(
+                (item) =>
+                    !item.permissions || hasAnyPermission(item.permissions),
+            ),
+        }))
+        .filter((group) => group.items.length > 0),
+);
 </script>
 
 <template>
@@ -54,11 +91,15 @@ const footerNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain
+                v-for="group in visibleGroups"
+                :key="group.label"
+                :label="group.label"
+                :items="group.items"
+            />
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>
     </Sidebar>

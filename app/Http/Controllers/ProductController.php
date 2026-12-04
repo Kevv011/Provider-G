@@ -2,17 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MediaCollectionName;
+use App\Enums\PermissionName;
 use App\Enums\UnitOfMeasure;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
+use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class ProductController extends Controller
+class ProductController extends Controller implements HasMiddleware
 {
+    /**
+     * @return list<Middleware>
+     */
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:'.PermissionName::ViewProducts->value, only: ['index']),
+            new Middleware('can:'.PermissionName::ManageProducts->value, except: ['index']),
+        ];
+    }
+
     /**
      * Lista el catálogo de productos.
      */
@@ -21,11 +37,14 @@ class ProductController extends Controller
         $search = $request->string('search')->trim()->value();
 
         return Inertia::render('products/Index', [
-            'products' => Product::query()
-                ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
-                ->orderBy('name')
-                ->paginate(15)
-                ->withQueryString(),
+            'products' => ProductResource::collection(
+                Product::query()
+                    ->with('media')
+                    ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
+                    ->orderBy('name')
+                    ->paginate(15)
+                    ->withQueryString()
+            ),
             'filters' => ['search' => $search],
         ]);
     }
@@ -45,7 +64,11 @@ class ProductController extends Controller
      */
     public function store(StoreProductRequest $request): RedirectResponse
     {
-        Product::create($request->validated());
+        $product = Product::create($request->safe()->except(['image', 'remove_image']));
+
+        if ($request->hasFile('image')) {
+            $product->addMediaFromRequest('image')->toMediaCollection(MediaCollectionName::ProductImage->value);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Producto creado.']);
 
@@ -57,8 +80,10 @@ class ProductController extends Controller
      */
     public function edit(Product $product): Response
     {
+        $product->load('media');
+
         return Inertia::render('products/Edit', [
-            'product' => $product,
+            'product' => ProductResource::make($product),
             'unitsOfMeasure' => UnitOfMeasure::options(),
         ]);
     }
@@ -68,7 +93,14 @@ class ProductController extends Controller
      */
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
-        $product->update($request->validated());
+        $product->update($request->safe()->except(['image', 'remove_image']));
+
+        if ($request->hasFile('image')) {
+            // La colección es singleFile: reemplaza la imagen anterior.
+            $product->addMediaFromRequest('image')->toMediaCollection(MediaCollectionName::ProductImage->value);
+        } elseif ($request->boolean('remove_image')) {
+            $product->clearMediaCollection(MediaCollectionName::ProductImage->value);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Producto actualizado.']);
 

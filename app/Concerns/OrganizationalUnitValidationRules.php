@@ -36,7 +36,7 @@ trait OrganizationalUnitValidationRules
                 'nullable', 'string', 'max:20', 'alpha_dash:ascii',
                 Rule::unique('organizational_units', 'code')->ignore($organizationalUnitId),
             ],
-            'is_active' => ['sometimes', 'boolean'],
+            'is_active' => ['required', 'boolean'],
         ];
     }
 }

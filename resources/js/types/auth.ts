@@ -1,9 +1,12 @@
+import type { PermissionValue } from '@/lib/permissions';
+
 export type User = {
     id: number;
     name: string;
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    organizational_unit_id: number | null;
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;
@@ -12,6 +15,13 @@ export type User = {
 
 export type Auth = {
     user: User;
+    roles: string[];
+    permissions: PermissionValue[];
+    organizationalUnit: {
+        id: number;
+        name: string;
+        code: string | null;
+    } | null;
 };
 
 export type Passkey = {

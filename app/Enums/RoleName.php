@@ -30,7 +30,9 @@ enum RoleName: string
         return match ($this) {
             self::Superadmin => [],
             self::PurchasingAdmin => [
+                PermissionName::ViewOrganizationalUnits,
                 PermissionName::ManageOrganizationalUnits,
+                PermissionName::ViewProducts,
                 PermissionName::ManageProducts,
                 PermissionName::ViewAllPurchasePlans,
                 PermissionName::ViewReports,

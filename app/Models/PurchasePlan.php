@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\ActivityLogName;
-use App\Enums\MediaCollectionName;
 use App\Enums\PermissionName;
 use App\Enums\PurchasePlanStatus;
 use Database\Factories\PurchasePlanFactory;
@@ -17,8 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
-use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * @property int $id
@@ -31,10 +28,10 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['organizational_unit_id', 'fiscal_year', 'status', 'submitted_at', 'created_by'])]
-class PurchasePlan extends Model implements HasMedia
+class PurchasePlan extends Model
 {
     /** @use HasFactory<PurchasePlanFactory> */
-    use HasFactory, InteractsWithMedia, LogsActivity;
+    use HasFactory, LogsActivity;
 
     /**
      * @var array<string, mixed>
@@ -62,21 +59,6 @@ class PurchasePlan extends Model implements HasMedia
             ->logOnly(['organizational_unit_id', 'fiscal_year', 'status', 'submitted_at'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
-    }
-
-    /**
-     * Documentos de respaldo (cotizaciones, aprobaciones).
-     */
-    public function registerMediaCollections(): void
-    {
-        $this->addMediaCollection(MediaCollectionName::PlanAttachments->value)
-            ->acceptsMimeTypes([
-                'application/pdf',
-                'image/jpeg',
-                'image/png',
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            ]);
     }
 
     /**

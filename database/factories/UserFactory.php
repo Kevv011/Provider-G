@@ -2,10 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 /**
  * @extends Factory<User>
@@ -44,6 +47,22 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Usuario con rol (crea el rol y sus permisos si no existen).
+     */
+    public function withRole(RoleName $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            foreach ($role->permissions() as $permission) {
+                Permission::findOrCreate($permission->value);
+            }
+
+            Role::findOrCreate($role->value)->syncPermissions($role->permissions());
+
+            $user->assignRole($role);
+        });
     }
 
     /**
