@@ -28,8 +28,24 @@ export function useFormatters() {
     const formatNumber = (value: string | number | null | undefined): string =>
         numberFormatter.format(toNumber(value));
 
-    const formatDate = (value: string | null | undefined): string =>
-        value ? dateFormatter.format(new Date(value)) : '—';
+    // "YYYY-MM-DD" se toma como fecha local (new Date lo leería en UTC y restaría un día).
+    const formatDate = (value: string | null | undefined): string => {
+        if (!value) {
+            return '—';
+        }
+
+        const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+        return dateFormatter.format(
+            dateOnly
+                ? new Date(
+                      Number(dateOnly[1]),
+                      Number(dateOnly[2]) - 1,
+                      Number(dateOnly[3]),
+                  )
+                : new Date(value),
+        );
+    };
 
     const formatDateTime = (value: string | null | undefined): string =>
         value ? dateTimeFormatter.format(new Date(value)) : '—';

@@ -7,6 +7,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchasePlanController;
 use App\Http\Controllers\PurchasePlanItemController;
+use App\Http\Controllers\PurchasePlanReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\SubmitPurchasePlanController;
@@ -30,6 +31,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('purchase-plans.items', PurchasePlanItemController::class)
         ->only(['store', 'update', 'destroy'])
         ->scoped();
+
+    // Reportes: formulario, vista previa y PDF.
+    Route::get('reports', [PurchasePlanReportController::class, 'create'])->name('reports.index');
+    Route::get('reports/preview', [PurchasePlanReportController::class, 'show'])->name('reports.preview');
+    Route::get('reports/pdf', [PurchasePlanReportController::class, 'pdf'])->name('reports.pdf');
 
     // Administración de accesos.
     Route::resource('users', UserController::class)->except('show');

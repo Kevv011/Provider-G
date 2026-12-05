@@ -52,6 +52,7 @@ enum RoleName: string
             self::Requester => [
                 PermissionName::ManageOwnPurchasePlans,
                 PermissionName::SubmitPurchasePlans,
+                PermissionName::ViewReports,
             ],
         };
     }

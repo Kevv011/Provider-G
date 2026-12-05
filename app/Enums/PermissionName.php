@@ -37,7 +37,7 @@ enum PermissionName: string
             self::ManageOwnPurchasePlans => 'Gestionar planes de su unidad',
             self::SubmitPurchasePlans => 'Enviar planes de compra',
             self::DeliverPurchasePlans => 'Marcar planes como entregados',
-            self::ViewReports => 'Ver reportes',
+            self::ViewReports => 'Generar reportes',
             self::ViewUsers => 'Ver usuarios',
             self::ManageUsers => 'Gestionar usuarios',
             self::ViewRoles => 'Ver roles',
