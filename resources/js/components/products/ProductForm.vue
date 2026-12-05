@@ -21,6 +21,8 @@ import type { Option, Product } from '@/types';
 const props = defineProps<{
     product?: Product;
     unitsOfMeasure: Option[];
+    // MIME que el servidor puede procesar, ej.: "image/png,image/gif".
+    imageAccept: string;
 }>();
 
 const form = useForm({
@@ -34,8 +36,35 @@ const form = useForm({
 
 const previewUrl = ref<string | null>(props.product?.image_url ?? null);
 
+const acceptedTypes = computed(() =>
+    props.imageAccept ? props.imageAccept.split(',') : [],
+);
+
+// Ej.: "PNG o GIF".
+const acceptedLabel = computed(() =>
+    new Intl.ListFormat('es', { type: 'disjunction' }).format(
+        acceptedTypes.value.map((type) =>
+            type.replace('image/', '').toUpperCase(),
+        ),
+    ),
+);
+
 const onImageChange = (event: Event): void => {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    // El selector permite «Todos los archivos»: se descarta lo no compatible.
+    if (file && !acceptedTypes.value.includes(file.type)) {
+        input.value = '';
+        form.setError(
+            'image',
+            `Formato no compatible. Usa ${acceptedLabel.value}.`,
+        );
+
+        return;
+    }
+
+    form.clearErrors('image');
 
     if (previewUrl.value?.startsWith('blob:')) {
         URL.revokeObjectURL(previewUrl.value);
@@ -155,15 +184,15 @@ const submit = (): void => {
                         aria-hidden="true"
                     />
                 </div>
-                <div class="grid min-w-0 gap-2">
+                <div v-if="acceptedTypes.length > 0" class="grid min-w-0 gap-2">
                     <Input
                         id="image"
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        :accept="imageAccept"
                         @change="onImageChange"
                     />
                     <p class="text-sm text-muted-foreground">
-                        JPG, PNG o WebP, máximo 2&nbsp;MB.
+                        {{ acceptedLabel }}, máximo 2&nbsp;MB.
                     </p>
                     <Button
                         v-if="previewUrl"
@@ -175,6 +204,9 @@ const submit = (): void => {
                         Quitar imagen
                     </Button>
                 </div>
+                <p v-else class="text-sm text-muted-foreground">
+                    El servidor no puede procesar imágenes en este momento.
+                </p>
             </div>
             <InputError :message="form.errors.image" />
         </div>

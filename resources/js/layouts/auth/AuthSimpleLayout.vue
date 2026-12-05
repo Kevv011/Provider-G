@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { home } from '@/routes';
 
 defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const LOGO_PATH = '/resources/ProviderG-logo/ProviderG-logo/svg';
 </script>
 
 <template>
@@ -20,14 +21,21 @@ defineProps<{
                         :href="home()"
                         class="flex flex-col items-center gap-2 font-medium"
                     >
-                        <div
-                            class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
-                        >
-                            <AppLogoIcon
-                                class="size-9 fill-current text-[var(--foreground)] dark:text-white"
-                            />
-                        </div>
-                        <span class="sr-only">{{ title }}</span>
+                        <!-- Logo horizontal: a color en claro, blanco en oscuro. -->
+                        <img
+                            :src="`${LOGO_PATH}/logo-horizontal-color.svg`"
+                            alt="ProviderG"
+                            width="500"
+                            height="112"
+                            class="mb-1 h-11 w-auto dark:hidden"
+                        />
+                        <img
+                            :src="`${LOGO_PATH}/logo-horizontal-blanco.svg`"
+                            alt="ProviderG"
+                            width="500"
+                            height="112"
+                            class="mb-1 hidden h-11 w-auto dark:block"
+                        />
                     </Link>
                     <div class="space-y-2 text-center">
                         <h1 class="text-xl font-medium">{{ title }}</h1>

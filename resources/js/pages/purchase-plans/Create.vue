@@ -38,6 +38,10 @@ const form = useForm({
         props.userOrganizationalUnit?.id ?? (null as number | null),
 });
 
+// Ej.: "DPC (Dirección de Política Comercial)".
+const unitLabel = (unit: OrganizationalUnit): string =>
+    unit.code ? `${unit.code} (${unit.name})` : unit.name;
+
 const submit = (): void => {
     form.submit(store());
 };
@@ -49,7 +53,7 @@ const submit = (): void => {
     <div class="flex flex-col gap-6 p-4 md:p-6">
         <PageHeader
             title="Nuevo plan de compra"
-            description="Crea el plan del ejercicio fiscal y luego agrega los productos que necesita tu unidad."
+            description="Crea el plan del ejercicio fiscal (hasta tres años adelante) y luego agrega los productos que necesita tu unidad."
         />
 
         <form class="max-w-2xl space-y-6" @submit.prevent="submit">
@@ -61,7 +65,7 @@ const submit = (): void => {
                     v-if="userOrganizationalUnit"
                     class="rounded-md bg-muted px-3 py-2 text-sm"
                 >
-                    {{ userOrganizationalUnit.name }}
+                    {{ unitLabel(userOrganizationalUnit) }}
                 </p>
                 <template v-else>
                     <Label for="organizational_unit_id"
@@ -81,7 +85,7 @@ const submit = (): void => {
                                 :key="unit.id"
                                 :value="unit.id"
                             >
-                                {{ unit.name }}
+                                {{ unitLabel(unit) }}
                             </SelectItem>
                         </SelectContent>
                     </Select>

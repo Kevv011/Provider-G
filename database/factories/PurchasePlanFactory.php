@@ -39,4 +39,16 @@ class PurchasePlanFactory extends Factory
             'submitted_at' => now(),
         ]);
     }
+
+    /**
+     * Plan entregado.
+     */
+    public function delivered(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => PurchasePlanStatus::Delivered,
+            'submitted_at' => now()->subDay(),
+            'delivered_at' => now(),
+        ]);
+    }
 }

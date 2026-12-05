@@ -51,6 +51,22 @@ class PurchasePlanPolicy
     }
 
     /**
+     * Puede enviar el plan (solo en borrador).
+     */
+    public function submit(User $user, PurchasePlan $purchasePlan): bool
+    {
+        return $user->can(PermissionName::SubmitPurchasePlans) && $this->update($user, $purchasePlan);
+    }
+
+    /**
+     * Puede marcar como entregado un plan enviado.
+     */
+    public function deliver(User $user, PurchasePlan $purchasePlan): bool
+    {
+        return $user->can(PermissionName::DeliverPurchasePlans) && $purchasePlan->isDeliverable();
+    }
+
+    /**
      * Gestiona planes de su unidad y el plan pertenece a ella.
      */
     private function ownsPlan(User $user, PurchasePlan $purchasePlan): bool

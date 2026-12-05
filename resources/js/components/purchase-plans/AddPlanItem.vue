@@ -9,7 +9,6 @@ import type { Product } from '@/types';
 const props = defineProps<{
     purchasePlanId: number;
     products: Product[];
-    usedProductIds: number[];
 }>();
 
 const form = useForm({
@@ -34,7 +33,6 @@ const submit = (): void => {
             v-model:quantity="form.quantity"
             id-prefix="new-item"
             :products="products"
-            :used-product-ids="usedProductIds"
             :errors="form.errors"
         />
         <SubmitButton :processing="form.processing">

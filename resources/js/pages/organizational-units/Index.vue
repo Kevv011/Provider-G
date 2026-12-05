@@ -2,6 +2,9 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Pencil, Plus } from '@lucide/vue';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
+import SearchFilter from '@/components/filters/SearchFilter.vue';
+import SelectFilter from '@/components/filters/SelectFilter.vue';
+import TableFilters from '@/components/filters/TableFilters.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
@@ -18,9 +21,10 @@ import {
 } from '@/components/ui/table';
 import { useFormatters } from '@/composables/useFormatters';
 import { useHasPermission } from '@/composables/useHasPermission';
+import { useTableFilters } from '@/composables/useTableFilters';
 import { Permission } from '@/lib/permissions';
 import { create, destroy, edit, index } from '@/routes/organizational-units';
-import type { OrganizationalUnit, Paginated } from '@/types';
+import type { Option, OrganizationalUnit, Paginated } from '@/types';
 
 defineOptions({
     layout: {
@@ -28,13 +32,20 @@ defineOptions({
     },
 });
 
-defineProps<{
+const props = defineProps<{
     organizationalUnits: Paginated<OrganizationalUnit>;
+    filters: { search: string; status: string | null };
+    statuses: Option[];
 }>();
 
 const { formatNumber } = useFormatters();
 const { hasPermission } = useHasPermission();
 const canManage = hasPermission(Permission.ManageOrganizationalUnits);
+
+const { filters, hasActiveFilters, reset } = useTableFilters(
+    index.url(),
+    props.filters,
+);
 </script>
 
 <template>
@@ -55,6 +66,21 @@ const canManage = hasPermission(Permission.ManageOrganizationalUnits);
             </template>
         </PageHeader>
 
+        <TableFilters :active="hasActiveFilters" @reset="reset">
+            <SearchFilter
+                id="filter-search"
+                v-model="filters.search"
+                placeholder="Nombre o código…"
+            />
+            <SelectFilter
+                id="filter-status"
+                v-model="filters.status"
+                label="Estado"
+                :options="statuses"
+                trigger-class="sm:w-40"
+            />
+        </TableFilters>
+
         <Card class="gap-0 overflow-hidden py-0">
             <div class="overflow-x-auto">
                 <Table>
@@ -62,8 +88,12 @@ const canManage = hasPermission(Permission.ManageOrganizationalUnits);
                         <TableRow>
                             <TableHead class="pl-4">Código</TableHead>
                             <TableHead>Nombre</TableHead>
-                            <TableHead class="text-right">Usuarios</TableHead>
-                            <TableHead class="text-right">Planes</TableHead>
+                            <TableHead class="hidden text-right md:table-cell"
+                                >Usuarios</TableHead
+                            >
+                            <TableHead class="hidden text-right md:table-cell"
+                                >Planes</TableHead
+                            >
                             <TableHead>Estado</TableHead>
                             <TableHead
                                 v-if="canManage"
@@ -85,15 +115,19 @@ const canManage = hasPermission(Permission.ManageOrganizationalUnits);
                                 {{ unit.code ?? '—' }}
                             </TableCell>
                             <TableCell
-                                class="max-w-96 truncate font-medium"
+                                class="max-w-48 truncate font-medium sm:max-w-96"
                                 :title="unit.name"
                             >
                                 {{ unit.name }}
                             </TableCell>
-                            <TableCell class="text-right tabular-nums">
+                            <TableCell
+                                class="hidden text-right tabular-nums md:table-cell"
+                            >
                                 {{ formatNumber(unit.users_count) }}
                             </TableCell>
-                            <TableCell class="text-right tabular-nums">
+                            <TableCell
+                                class="hidden text-right tabular-nums md:table-cell"
+                            >
                                 {{ formatNumber(unit.purchase_plans_count) }}
                             </TableCell>
                             <TableCell>
@@ -133,9 +167,11 @@ const canManage = hasPermission(Permission.ManageOrganizationalUnits);
                             v-if="organizationalUnits.data.length === 0"
                             :colspan="canManage ? 6 : 5"
                         >
-                            <span class="text-muted-foreground"
-                                >Aún no hay unidades organizativas.</span
-                            >
+                            <span class="text-muted-foreground">{{
+                                hasActiveFilters
+                                    ? 'Ninguna unidad coincide con los filtros.'
+                                    : 'Aún no hay unidades organizativas.'
+                            }}</span>
                         </TableEmpty>
                     </TableBody>
                 </Table>

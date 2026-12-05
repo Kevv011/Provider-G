@@ -28,7 +28,7 @@ const pages = computed(() => props.meta.links.slice(1, -1));
             {{ formatNumber(meta.total) }}
         </p>
 
-        <ul class="flex items-center gap-1">
+        <ul class="flex flex-wrap items-center justify-center gap-1">
             <li>
                 <Link
                     v-if="previous?.url"

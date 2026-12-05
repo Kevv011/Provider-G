@@ -6,6 +6,7 @@ enum PurchasePlanStatus: string
 {
     case Draft = 'draft';
     case Submitted = 'submitted';
+    case Delivered = 'delivered';
 
     /**
      * Etiqueta para la interfaz.
@@ -15,6 +16,7 @@ enum PurchasePlanStatus: string
         return match ($this) {
             self::Draft => 'Borrador',
             self::Submitted => 'Enviado',
+            self::Delivered => 'Entregado',
         };
     }
 

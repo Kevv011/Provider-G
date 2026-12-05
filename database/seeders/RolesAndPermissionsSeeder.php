@@ -23,7 +23,8 @@ class RolesAndPermissionsSeeder extends Seeder
         }
 
         foreach (RoleName::cases() as $roleName) {
-            Role::findOrCreate($roleName->value)->syncPermissions($roleName->permissions());
+            // Solo agrega: no quita permisos asignados desde la interfaz.
+            Role::findOrCreate($roleName->value)->givePermissionTo($roleName->permissions());
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

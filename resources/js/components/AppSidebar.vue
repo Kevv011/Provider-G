@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Building2, ClipboardList, LayoutGrid, Package } from '@lucide/vue';
+import {
+    Building2,
+    ClipboardList,
+    KeyRound,
+    LayoutGrid,
+    Package,
+    ShieldCheck,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -18,8 +26,11 @@ import { useHasPermission } from '@/composables/useHasPermission';
 import { Permission } from '@/lib/permissions';
 import { dashboard } from '@/routes';
 import { index as organizationalUnitsIndex } from '@/routes/organizational-units';
+import { index as permissionsIndex } from '@/routes/permissions';
 import { index as productsIndex } from '@/routes/products';
 import { index as purchasePlansIndex } from '@/routes/purchase-plans';
+import { index as rolesIndex } from '@/routes/roles';
+import { index as usersIndex } from '@/routes/users';
 import type { NavGroup } from '@/types';
 
 const { hasAnyPermission } = useHasPermission();
@@ -58,6 +69,29 @@ const navGroups: NavGroup[] = [
                 href: organizationalUnitsIndex(),
                 icon: Building2,
                 permissions: [Permission.ViewOrganizationalUnits],
+            },
+        ],
+    },
+    {
+        label: 'Administración',
+        items: [
+            {
+                title: 'Usuarios',
+                href: usersIndex(),
+                icon: Users,
+                permissions: [Permission.ViewUsers],
+            },
+            {
+                title: 'Roles',
+                href: rolesIndex(),
+                icon: ShieldCheck,
+                permissions: [Permission.ViewRoles],
+            },
+            {
+                title: 'Permisos',
+                href: permissionsIndex(),
+                icon: KeyRound,
+                permissions: [Permission.ViewPermissions],
             },
         ],
     },

@@ -27,7 +27,10 @@ class DashboardController extends Controller
             'fiscalYear' => $fiscalYear,
             'stats' => $canViewPlans ? [
                 'plans' => (clone $plans)->count(),
-                'submitted_plans' => (clone $plans)->where('status', PurchasePlanStatus::Submitted)->count(),
+                // Entregados también fueron enviados.
+                'submitted_plans' => (clone $plans)
+                    ->whereIn('status', [PurchasePlanStatus::Submitted, PurchasePlanStatus::Delivered])
+                    ->count(),
                 'total_amount' => (string) PurchasePlanItem::query()
                     ->whereIn('purchase_plan_id', (clone $plans)->select('id'))
                     ->sum('total'),

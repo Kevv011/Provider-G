@@ -24,6 +24,7 @@ class PurchasePlanResource extends JsonResource
                 'label' => $this->status->label(),
             ],
             'submitted_at' => $this->submitted_at?->toIso8601String(),
+            'delivered_at' => $this->delivered_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'organizational_unit' => OrganizationalUnitResource::make($this->whenLoaded('organizationalUnit')),
             'creator' => UserResource::make($this->whenLoaded('creator')),

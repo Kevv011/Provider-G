@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 trait PurchasePlanItemValidationRules
 {
     /**
-     * Un producto solo aparece una vez por plan (unidad + año fiscal).
+     * Un producto solo aparece una vez por unidad y año, aunque haya varios planes.
      *
      * @return array<string, array<int, ValidationRule|string|object>>
      */
@@ -20,7 +20,11 @@ trait PurchasePlanItemValidationRules
                 'required', 'integer',
                 Rule::exists('products', 'id')->where('is_active', true)->whereNull('deleted_at'),
                 Rule::unique('purchase_plan_items', 'product_id')
-                    ->where('purchase_plan_id', $purchasePlan->id)
+                    ->whereIn('purchase_plan_id', PurchasePlan::query()
+                        ->where('organizational_unit_id', $purchasePlan->organizational_unit_id)
+                        ->where('fiscal_year', $purchasePlan->fiscal_year)
+                        ->pluck('id')
+                        ->all())
                     ->ignore($itemId),
             ],
             'unit_price' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
@@ -34,7 +38,7 @@ trait PurchasePlanItemValidationRules
     public function messages(): array
     {
         return [
-            'product_id.unique' => 'Este producto ya está en el plan de tu unidad para este año. Edita la línea existente para cambiar la cantidad o el precio.',
+            'product_id.unique' => 'Este producto ya está en un plan de la unidad para este año. Edita esa línea para cambiar la cantidad o el precio.',
             'product_id.exists' => 'El producto seleccionado no está habilitado en el catálogo.',
         ];
     }

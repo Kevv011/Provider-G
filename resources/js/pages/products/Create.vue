@@ -16,6 +16,7 @@ defineOptions({
 
 defineProps<{
     unitsOfMeasure: Option[];
+    imageAccept: string;
 }>();
 </script>
 
@@ -27,6 +28,9 @@ defineProps<{
             title="Nuevo producto"
             description="Agrega un producto al catálogo habilitado para los planes de compra."
         />
-        <ProductForm :units-of-measure="unitsOfMeasure" />
+        <ProductForm
+            :units-of-measure="unitsOfMeasure"
+            :image-accept="imageAccept"
+        />
     </div>
 </template>

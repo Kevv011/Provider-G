@@ -13,11 +13,12 @@ class UpdatePurchasePlanItemRequest extends FormRequest
     use PurchasePlanItemValidationRules;
 
     /**
-     * Determina si el usuario puede realizar esta solicitud.
+     * Solo planes en borrador; aplica también a superadmin.
      */
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->purchasePlan());
+        return $this->purchasePlan()->isEditable()
+            && $this->user()->can('update', $this->purchasePlan());
     }
 
     /**

@@ -27,7 +27,7 @@ defineProps<{
             >
                 <div class="flex h-9 w-9 items-center justify-center">
                     <AppLogoIcon
-                        class="size-9 fill-current text-black dark:text-white"
+                        class="size-9 text-[#2B1E6B] dark:text-white"
                     />
                 </div>
             </Link>

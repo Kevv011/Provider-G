@@ -4,12 +4,12 @@ Símbolo: barras de planificación (estilo diagrama de Gantt) que forman la letr
 
 ## Carpetas
 
-| Carpeta | Contenido |
-|---|---|
-| `svg/` | Archivos vectoriales: se pueden ampliar sin perder calidad. Úsalos para web, impresión y diseño. |
-| `png/` | Imágenes con fondo transparente para documentos, presentaciones y redes. |
-| `icono-app/` | Ícono de la app (1024, 512, 192, 180, 64, 32 y 16 px), versión cuadrada para tiendas de apps y `favicon.ico` para la web. |
-| `hoja-de-marca.png` | Vista general de todas las versiones y colores. |
+| Carpeta             | Contenido                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `svg/`              | Archivos vectoriales: se pueden ampliar sin perder calidad. Úsalos para web, impresión y diseño.                          |
+| `png/`              | Imágenes con fondo transparente para documentos, presentaciones y redes.                                                  |
+| `icono-app/`        | Ícono de la app (1024, 512, 192, 180, 64, 32 y 16 px), versión cuadrada para tiendas de apps y `favicon.ico` para la web. |
+| `hoja-de-marca.png` | Vista general de todas las versiones y colores.                                                                           |
 
 ## Versiones
 
@@ -19,21 +19,21 @@ Símbolo: barras de planificación (estilo diagrama de Gantt) que forman la letr
 
 ## Variantes de color
 
-| Archivo | Cuándo usarla |
-|---|---|
-| `-color` | Sobre fondos blancos o claros. **Es la opción preferida.** |
-| `-blanco` | Sobre el índigo de la marca o fondos oscuros (conserva la barra coral). |
-| `-una-tinta` | Todo en índigo, cuando no se puede usar el coral. |
-| `-negro` | Impresión en blanco y negro, sellos y facturas. |
-| `-negativo` | Todo en blanco, sobre fotos o sobre el coral. |
+| Archivo      | Cuándo usarla                                                           |
+| ------------ | ----------------------------------------------------------------------- |
+| `-color`     | Sobre fondos blancos o claros. **Es la opción preferida.**              |
+| `-blanco`    | Sobre el índigo de la marca o fondos oscuros (conserva la barra coral). |
+| `-una-tinta` | Todo en índigo, cuando no se puede usar el coral.                       |
+| `-negro`     | Impresión en blanco y negro, sellos y facturas.                         |
+| `-negativo`  | Todo en blanco, sobre fotos o sobre el coral.                           |
 
 ## Colores
 
-| Color | HEX | RGB |
-|---|---|---|
-| Índigo (principal) | `#2B1E6B` | 43, 30, 107 |
-| Coral (acento) | `#FF6B4A` | 255, 107, 74 |
-| Fondo claro | `#F5F4F8` | 245, 244, 248 |
+| Color              | HEX       | RGB           |
+| ------------------ | --------- | ------------- |
+| Índigo (principal) | `#2B1E6B` | 43, 30, 107   |
+| Coral (acento)     | `#FF6B4A` | 255, 107, 74  |
+| Fondo claro        | `#F5F4F8` | 245, 244, 248 |
 
 ## Reglas básicas
 

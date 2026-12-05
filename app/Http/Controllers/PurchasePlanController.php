@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
+use App\Enums\PurchasePlanStatus;
 use App\Http\Requests\StorePurchasePlanRequest;
 use App\Http\Resources\OrganizationalUnitResource;
 use App\Http\Resources\ProductResource;
@@ -28,6 +29,7 @@ class PurchasePlanController extends Controller
         $user = $request->user();
         $fiscalYear = $request->integer('fiscal_year') ?: null;
         $organizationalUnitId = $request->integer('organizational_unit_id') ?: null;
+        $status = $request->enum('status', PurchasePlanStatus::class);
         $canViewAll = $user->can(PermissionName::ViewAllPurchasePlans);
 
         return Inertia::render('purchase-plans/Index', [
@@ -39,15 +41,21 @@ class PurchasePlanController extends Controller
                     ->withSum('items as total_amount', 'total')
                     ->when($fiscalYear, fn ($query) => $query->where('fiscal_year', $fiscalYear))
                     ->when($canViewAll && $organizationalUnitId, fn ($query) => $query->where('organizational_unit_id', $organizationalUnitId))
+                    ->when($status, fn ($query) => $query->where('status', $status))
+                    // Los entregados van al final de la lista.
+                    ->orderByRaw('case when status = ? then 1 else 0 end', [PurchasePlanStatus::Delivered->value])
                     ->orderByDesc('fiscal_year')
                     ->orderBy('organizational_unit_id')
+                    ->orderByDesc('id')
                     ->paginate(15)
                     ->withQueryString()
             ),
             'filters' => [
                 'fiscal_year' => $fiscalYear,
                 'organizational_unit_id' => $organizationalUnitId,
+                'status' => $status?->value,
             ],
+            'statuses' => PurchasePlanStatus::options(),
             'fiscalYears' => PurchasePlan::query()->visibleTo($user)->distinct()->orderByDesc('fiscal_year')->pluck('fiscal_year'),
             // Filtro por unidad solo para quien ve todos los planes.
             'organizationalUnits' => $canViewAll
@@ -67,7 +75,7 @@ class PurchasePlanController extends Controller
         $user->load('organizationalUnit');
 
         return Inertia::render('purchase-plans/Create', [
-            'fiscalYears' => range(now()->year, now()->addYears(5)->year),
+            'fiscalYears' => range(now()->year, PurchasePlan::maxFiscalYear()),
             'defaultFiscalYear' => now()->addYear()->year,
             'userOrganizationalUnit' => $user->organizationalUnit
                 ? OrganizationalUnitResource::make($user->organizationalUnit)
@@ -111,8 +119,18 @@ class PurchasePlanController extends Controller
 
         return Inertia::render('purchase-plans/Show', [
             'purchasePlan' => PurchasePlanResource::make($purchasePlan),
-            'canUpdate' => Gate::allows('update', $purchasePlan),
-            'products' => ProductResource::collection(Product::query()->active()->orderBy('name')->get()),
+            // Enviado = solo lectura para todos, incluido superadmin.
+            'canUpdate' => $purchasePlan->isEditable() && Gate::allows('update', $purchasePlan),
+            'canSubmit' => $purchasePlan->isEditable() && Gate::allows('submit', $purchasePlan),
+            'canDeliver' => $purchasePlan->isDeliverable() && Gate::allows('deliver', $purchasePlan),
+            // Sin los productos ya incluidos en otro plan de la unidad para el mismo año.
+            'availableProducts' => $purchasePlan->isEditable()
+                ? ProductResource::collection(Product::query()
+                    ->active()
+                    ->whereNotIn('id', $purchasePlan->productIdsUsedInFiscalYear())
+                    ->orderBy('name')
+                    ->get())
+                : [],
         ]);
     }
 
@@ -122,6 +140,7 @@ class PurchasePlanController extends Controller
     public function destroy(PurchasePlan $purchasePlan): RedirectResponse
     {
         Gate::authorize('delete', $purchasePlan);
+        abort_unless($purchasePlan->isEditable(), 403);
 
         $purchasePlan->delete();
 

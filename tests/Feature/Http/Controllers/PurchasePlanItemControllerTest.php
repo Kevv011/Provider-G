@@ -28,23 +28,24 @@ it('adds a product line and stores its total', function () {
         ->total->toBe('45.00');
 });
 
-it('rejects a product that is already in the plan', function () {
+it('rejects a product already in another plan of the same unit and year', function () {
     $unit = OrganizationalUnit::factory()->create();
     $requester = User::factory()->for($unit)->withRole(RoleName::Requester)->create();
     $plan = PurchasePlan::factory()->for($unit)->create();
     $item = PurchasePlanItem::factory()->for($plan)->create();
+    $secondPlan = PurchasePlan::factory()->for($unit)->create(['fiscal_year' => $plan->fiscal_year]);
 
     actingAs($requester)
-        ->post(route('purchase-plans.items.store', $plan), [
+        ->post(route('purchase-plans.items.store', $secondPlan), [
             'product_id' => $item->product_id,
             'unit_price' => '1.00',
             'quantity' => 1,
         ])
         ->assertSessionHasErrors([
-            'product_id' => 'Este producto ya está en el plan de tu unidad para este año. Edita la línea existente para cambiar la cantidad o el precio.',
+            'product_id' => 'Este producto ya está en un plan de la unidad para este año. Edita esa línea para cambiar la cantidad o el precio.',
         ]);
 
-    expect($plan->items()->count())->toBe(1);
+    expect($secondPlan->items()->count())->toBe(0);
 });
 
 it('rejects inactive products', function () {

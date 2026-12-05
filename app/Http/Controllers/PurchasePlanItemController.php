@@ -42,6 +42,7 @@ class PurchasePlanItemController extends Controller
     public function destroy(PurchasePlan $purchasePlan, PurchasePlanItem $item): RedirectResponse
     {
         Gate::authorize('update', $purchasePlan);
+        abort_unless($purchasePlan->isEditable(), 403);
 
         $item->delete();
 

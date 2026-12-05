@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
-import { useDebounceFn } from '@vueuse/core';
-import { ImageOff, Pencil, Plus, Search } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ImageOff, Pencil, Plus } from '@lucide/vue';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
+import SearchFilter from '@/components/filters/SearchFilter.vue';
+import SelectFilter from '@/components/filters/SelectFilter.vue';
+import TableFilters from '@/components/filters/TableFilters.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import {
     Table,
     TableBody,
@@ -21,9 +21,10 @@ import {
 } from '@/components/ui/table';
 import { useFormatters } from '@/composables/useFormatters';
 import { useHasPermission } from '@/composables/useHasPermission';
+import { useTableFilters } from '@/composables/useTableFilters';
 import { Permission } from '@/lib/permissions';
 import { create, destroy, edit, index } from '@/routes/products';
-import type { Paginated, Product } from '@/types';
+import type { Option, Paginated, Product } from '@/types';
 
 defineOptions({
     layout: {
@@ -33,25 +34,23 @@ defineOptions({
 
 const props = defineProps<{
     products: Paginated<Product>;
-    filters: { search: string };
+    filters: {
+        search: string;
+        unit_of_measure: string | null;
+        status: string | null;
+    };
+    unitsOfMeasure: Option[];
+    statuses: Option[];
 }>();
 
 const { formatCurrency } = useFormatters();
 const { hasPermission } = useHasPermission();
 const canManage = hasPermission(Permission.ManageProducts);
 
-// La búsqueda vive en la URL (frontend-design §7).
-const search = ref(props.filters.search);
-
-const applySearch = useDebounceFn((value: string) => {
-    router.get(index.url(), value ? { search: value } : {}, {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
-}, 300);
-
-watch(search, (value) => applySearch(value.trim()));
+const { filters, hasActiveFilters, reset } = useTableFilters(
+    index.url(),
+    props.filters,
+);
 </script>
 
 <template>
@@ -72,19 +71,27 @@ watch(search, (value) => applySearch(value.trim()));
             </template>
         </PageHeader>
 
-        <div class="relative max-w-sm">
-            <Search
-                class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
+        <TableFilters :active="hasActiveFilters" @reset="reset">
+            <SearchFilter
+                id="filter-search"
+                v-model="filters.search"
+                placeholder="Nombre del producto…"
             />
-            <Input
-                v-model="search"
-                type="search"
-                class="pl-9"
-                placeholder="Buscar producto…"
-                aria-label="Buscar producto"
+            <SelectFilter
+                id="filter-unit"
+                v-model="filters.unit_of_measure"
+                label="Unidad de medida"
+                all-label="Todas"
+                :options="unitsOfMeasure"
             />
-        </div>
+            <SelectFilter
+                id="filter-status"
+                v-model="filters.status"
+                label="Estado"
+                :options="statuses"
+                trigger-class="sm:w-40"
+            />
+        </TableFilters>
 
         <Card class="gap-0 overflow-hidden py-0">
             <div class="overflow-x-auto">
@@ -95,8 +102,10 @@ watch(search, (value) => applySearch(value.trim()));
                                 ><span class="sr-only">Imagen</span></TableHead
                             >
                             <TableHead>Producto</TableHead>
-                            <TableHead>Unidad</TableHead>
-                            <TableHead class="text-right"
+                            <TableHead class="hidden sm:table-cell"
+                                >Unidad</TableHead
+                            >
+                            <TableHead class="hidden text-right md:table-cell"
                                 >Precio de referencia</TableHead
                             >
                             <TableHead>Estado</TableHead>
@@ -133,15 +142,22 @@ watch(search, (value) => applySearch(value.trim()));
                                 </div>
                             </TableCell>
                             <TableCell
-                                class="max-w-80 truncate font-medium"
+                                class="max-w-48 truncate font-medium sm:max-w-80"
                                 :title="product.name"
                             >
                                 {{ product.name }}
+                                <!-- En móvil la unidad va bajo el nombre. -->
+                                <span
+                                    class="block text-xs font-normal text-muted-foreground sm:hidden"
+                                    >{{ product.unit_of_measure.label }}</span
+                                >
                             </TableCell>
-                            <TableCell>{{
+                            <TableCell class="hidden sm:table-cell">{{
                                 product.unit_of_measure.label
                             }}</TableCell>
-                            <TableCell class="text-right tabular-nums">
+                            <TableCell
+                                class="hidden text-right tabular-nums md:table-cell"
+                            >
                                 {{
                                     product.reference_price
                                         ? formatCurrency(
@@ -195,8 +211,8 @@ watch(search, (value) => applySearch(value.trim()));
                         >
                             <span class="text-muted-foreground">
                                 {{
-                                    filters.search
-                                        ? 'Ningún producto coincide con la búsqueda.'
+                                    hasActiveFilters
+                                        ? 'Ningún producto coincide con los filtros.'
                                         : 'Aún no hay productos en el catálogo.'
                                 }}
                             </span>

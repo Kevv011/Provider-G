@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use Illuminate\Support\Str;
+
 enum RoleName: string
 {
     case Superadmin = 'superadmin';
@@ -21,6 +23,14 @@ enum RoleName: string
     }
 
     /**
+     * Etiqueta de cualquier rol; los creados desde la interfaz usan su nombre.
+     */
+    public static function labelFor(string $name): string
+    {
+        return self::tryFrom($name)?->label() ?? Str::headline($name);
+    }
+
+    /**
      * Permisos del rol. Superadmin no los necesita: tiene acceso total vía Gate::before.
      *
      * @return list<PermissionName>
@@ -35,6 +45,7 @@ enum RoleName: string
                 PermissionName::ViewProducts,
                 PermissionName::ManageProducts,
                 PermissionName::ViewAllPurchasePlans,
+                PermissionName::DeliverPurchasePlans,
                 PermissionName::ViewReports,
                 PermissionName::ViewActivityLog,
             ],

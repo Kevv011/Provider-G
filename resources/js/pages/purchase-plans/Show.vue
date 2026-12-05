@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, setLayoutProps } from '@inertiajs/vue3';
+import { Lock, PackageCheck, Send } from '@lucide/vue';
 import { computed } from 'vue';
+import ConfirmAction from '@/components/ConfirmAction.vue';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import AddPlanItem from '@/components/purchase-plans/AddPlanItem.vue';
@@ -25,14 +27,17 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useFormatters } from '@/composables/useFormatters';
-import { destroy, index, show } from '@/routes/purchase-plans';
+import { deliver, destroy, index, show, submit } from '@/routes/purchase-plans';
 import { destroy as destroyItem } from '@/routes/purchase-plans/items';
 import type { Product, PurchasePlan } from '@/types';
 
 const props = defineProps<{
     purchasePlan: PurchasePlan;
     canUpdate: boolean;
-    products: Product[];
+    canSubmit: boolean;
+    canDeliver: boolean;
+    // Activos que la unidad aún no incluye en ningún plan del mismo año.
+    availableProducts: Product[];
 }>();
 
 const { formatCurrency, formatDateTime, formatNumber } = useFormatters();
@@ -53,9 +58,6 @@ setLayoutProps({
 });
 
 const items = computed(() => props.purchasePlan.items ?? []);
-const usedProductIds = computed(() =>
-    items.value.map((item) => item.product_id),
-);
 </script>
 
 <template>
@@ -65,6 +67,31 @@ const usedProductIds = computed(() =>
         <PageHeader :title="title">
             <template #actions>
                 <PlanStatusBadge :status="purchasePlan.status" />
+                <ConfirmAction
+                    v-if="canSubmit"
+                    :url="submit.url(purchasePlan.id)"
+                    :title="`¿Enviar el plan ${purchasePlan.fiscal_year}?`"
+                    :description="`Se enviarán ${items.length} ${items.length === 1 ? 'producto' : 'productos'} por un total de ${formatCurrency(purchasePlan.total_amount)}. Después de enviarlo, el plan queda de solo lectura.`"
+                    confirm-label="Enviar plan"
+                    error-key="items"
+                >
+                    <Button>
+                        <Send aria-hidden="true" />
+                        Enviar plan
+                    </Button>
+                </ConfirmAction>
+                <ConfirmAction
+                    v-if="canDeliver"
+                    :url="deliver.url(purchasePlan.id)"
+                    :title="`¿Marcar como entregado el plan ${purchasePlan.fiscal_year}?`"
+                    description="El plan pasará al final del listado como entregado."
+                    confirm-label="Marcar como entregado"
+                >
+                    <Button>
+                        <PackageCheck aria-hidden="true" />
+                        Marcar como entregado
+                    </Button>
+                </ConfirmAction>
                 <ConfirmDelete
                     v-if="canUpdate"
                     :action="destroy(purchasePlan.id)"
@@ -81,6 +108,20 @@ const usedProductIds = computed(() =>
                 </ConfirmDelete>
             </template>
         </PageHeader>
+
+        <p
+            v-if="purchasePlan.status.value !== 'draft'"
+            class="flex items-start gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-pretty text-muted-foreground"
+        >
+            <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+                Plan enviado el {{ formatDateTime(purchasePlan.submitted_at)
+                }}<template v-if="purchasePlan.delivered_at">
+                    y entregado el
+                    {{ formatDateTime(purchasePlan.delivered_at) }}</template
+                >. Es de solo lectura.
+            </span>
+        </p>
 
         <div class="grid gap-4 sm:grid-cols-3">
             <Card class="gap-2">
@@ -116,16 +157,21 @@ const usedProductIds = computed(() =>
             <CardHeader>
                 <CardTitle class="text-base">Agregar producto</CardTitle>
                 <CardDescription
-                    >Cada producto solo puede aparecer una vez en el
-                    plan.</CardDescription
+                    >Solo aparecen los productos que la unidad aún no incluye en
+                    ningún plan de
+                    {{ purchasePlan.fiscal_year }}.</CardDescription
                 >
             </CardHeader>
             <CardContent>
                 <AddPlanItem
+                    v-if="availableProducts.length > 0"
                     :purchase-plan-id="purchasePlan.id"
-                    :products="products"
-                    :used-product-ids="usedProductIds"
+                    :products="availableProducts"
                 />
+                <p v-else class="text-sm text-muted-foreground">
+                    La unidad ya incluyó todos los productos del catálogo en sus
+                    planes de {{ purchasePlan.fiscal_year }}.
+                </p>
             </CardContent>
         </Card>
 
@@ -135,7 +181,9 @@ const usedProductIds = computed(() =>
                     <TableHeader>
                         <TableRow>
                             <TableHead class="pl-4">Producto</TableHead>
-                            <TableHead>Unidad</TableHead>
+                            <TableHead class="hidden sm:table-cell"
+                                >Unidad</TableHead
+                            >
                             <TableHead class="text-right"
                                 >Precio unitario</TableHead
                             >
@@ -153,12 +201,18 @@ const usedProductIds = computed(() =>
                     <TableBody>
                         <TableRow v-for="item in items" :key="item.id">
                             <TableCell
-                                class="max-w-80 truncate pl-4 font-medium"
+                                class="max-w-48 truncate pl-4 font-medium sm:max-w-80"
                                 :title="item.product?.name"
                             >
                                 {{ item.product?.name }}
+                                <span
+                                    class="block text-xs font-normal text-muted-foreground sm:hidden"
+                                    >{{
+                                        item.product?.unit_of_measure.label
+                                    }}</span
+                                >
                             </TableCell>
-                            <TableCell>{{
+                            <TableCell class="hidden sm:table-cell">{{
                                 item.product?.unit_of_measure.label
                             }}</TableCell>
                             <TableCell class="text-right tabular-nums">{{
@@ -176,7 +230,6 @@ const usedProductIds = computed(() =>
                                     <EditPlanItem
                                         :purchase-plan-id="purchasePlan.id"
                                         :item="item"
-                                        :products="products"
                                     />
                                     <ConfirmDelete
                                         :action="
@@ -208,9 +261,10 @@ const usedProductIds = computed(() =>
                     </TableBody>
                     <TableFooter v-if="items.length > 0">
                         <TableRow>
-                            <TableCell :colspan="4" class="pl-4 font-semibold"
+                            <TableCell :colspan="3" class="pl-4 font-semibold"
                                 >Total del plan</TableCell
                             >
+                            <TableCell class="hidden sm:table-cell" />
                             <TableCell
                                 class="text-right font-semibold tabular-nums"
                             >

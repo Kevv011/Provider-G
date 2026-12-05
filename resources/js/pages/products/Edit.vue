@@ -8,6 +8,7 @@ import type { Option, Product } from '@/types';
 const props = defineProps<{
     product: Product;
     unitsOfMeasure: Option[];
+    imageAccept: string;
 }>();
 
 setLayoutProps({
@@ -26,6 +27,10 @@ setLayoutProps({
             :title="product.name"
             description="Actualiza los datos del producto."
         />
-        <ProductForm :product="product" :units-of-measure="unitsOfMeasure" />
+        <ProductForm
+            :product="product"
+            :units-of-measure="unitsOfMeasure"
+            :image-accept="imageAccept"
+        />
     </div>
 </template>

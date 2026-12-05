@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ImageFormat;
 use App\Enums\MediaCollectionName;
 use App\Enums\PermissionName;
+use App\Enums\RecordStatus;
 use App\Enums\UnitOfMeasure;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
@@ -35,17 +37,27 @@ class ProductController extends Controller implements HasMiddleware
     public function index(Request $request): Response
     {
         $search = $request->string('search')->trim()->value();
+        $unitOfMeasure = $request->enum('unit_of_measure', UnitOfMeasure::class);
+        $status = $request->enum('status', RecordStatus::class);
 
         return Inertia::render('products/Index', [
             'products' => ProductResource::collection(
                 Product::query()
                     ->with('media')
                     ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
+                    ->when($unitOfMeasure, fn ($query) => $query->where('unit_of_measure', $unitOfMeasure))
+                    ->when($status, fn ($query) => $query->where('is_active', $status->isActive()))
                     ->orderBy('name')
                     ->paginate(15)
                     ->withQueryString()
             ),
-            'filters' => ['search' => $search],
+            'filters' => [
+                'search' => $search,
+                'unit_of_measure' => $unitOfMeasure?->value,
+                'status' => $status?->value,
+            ],
+            'unitsOfMeasure' => UnitOfMeasure::options(),
+            'statuses' => RecordStatus::options(),
         ]);
     }
 
@@ -56,6 +68,7 @@ class ProductController extends Controller implements HasMiddleware
     {
         return Inertia::render('products/Create', [
             'unitsOfMeasure' => UnitOfMeasure::options(),
+            'imageAccept' => ImageFormat::acceptAttribute(),
         ]);
     }
 
@@ -85,6 +98,7 @@ class ProductController extends Controller implements HasMiddleware
         return Inertia::render('products/Edit', [
             'product' => ProductResource::make($product),
             'unitsOfMeasure' => UnitOfMeasure::options(),
+            'imageAccept' => ImageFormat::acceptAttribute(),
         ]);
     }
 

@@ -36,14 +36,46 @@ export type PurchasePlanItem = {
 export type PurchasePlan = {
     id: number;
     fiscal_year: number;
-    status: Option<'draft' | 'submitted'>;
+    status: Option<'draft' | 'submitted' | 'delivered'>;
     submitted_at: string | null;
+    delivered_at: string | null;
     created_at: string | null;
     organizational_unit?: OrganizationalUnit;
     creator?: { id: number; name: string; email: string };
     items?: PurchasePlanItem[];
     items_count?: number;
     total_amount?: string;
+};
+
+export type UserAccount = {
+    id: number;
+    name: string;
+    email: string;
+    organizational_unit_id?: number | null;
+    organizational_unit?: OrganizationalUnit | null;
+    roles?: Option[];
+    created_at: string | null;
+};
+
+export type Role = {
+    id: number;
+    name: string;
+    label: string;
+    is_system: boolean;
+    is_superadmin: boolean;
+    users_count?: number;
+    permissions_count?: number;
+    permissions?: string[];
+};
+
+export type PermissionItem = {
+    id: number;
+    name: string;
+    label: string;
+    module: string;
+    module_label: string;
+    is_system: boolean;
+    roles_count?: number;
 };
 
 export type PaginationLink = {

@@ -72,6 +72,8 @@ class Product extends Model implements HasMedia
     {
         $this->addMediaConversion('thumb')
             ->nonQueued()
+            // Conserva PNG/GIF: no depende del soporte JPEG del servidor.
+            ->keepOriginalImageFormat()
             ->fit(Fit::Crop, 160, 160);
     }
 

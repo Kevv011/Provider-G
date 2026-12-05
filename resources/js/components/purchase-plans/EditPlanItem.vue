@@ -16,12 +16,11 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { update } from '@/routes/purchase-plans/items';
-import type { Product, PurchasePlanItem } from '@/types';
+import type { PurchasePlanItem } from '@/types';
 
 const props = defineProps<{
     purchasePlanId: number;
     item: PurchasePlanItem;
-    products: Product[];
 }>();
 
 const open = ref(false);
@@ -76,10 +75,9 @@ const onOpenChange = (value: boolean): void => {
                     v-model:unit-price="form.unit_price"
                     v-model:quantity="form.quantity"
                     :id-prefix="`item-${item.id}`"
-                    :products="products"
-                    :used-product-ids="[]"
+                    :products="[]"
                     :errors="form.errors"
-                    :locked-product-name="item.product?.name ?? 'Producto'"
+                    :locked-product="item.product"
                 />
                 <DialogFooter class="gap-2">
                     <DialogClose as-child>

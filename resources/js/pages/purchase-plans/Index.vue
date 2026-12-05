@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
-import { ChevronRight, Plus } from '@lucide/vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ChevronRight, PackageCheck, Plus } from '@lucide/vue';
 import { computed } from 'vue';
+import ConfirmAction from '@/components/ConfirmAction.vue';
+import SelectFilter from '@/components/filters/SelectFilter.vue';
+import TableFilters from '@/components/filters/TableFilters.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
 import PlanStatusBadge from '@/components/purchase-plans/PlanStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -26,9 +21,15 @@ import {
 } from '@/components/ui/table';
 import { useFormatters } from '@/composables/useFormatters';
 import { useHasPermission } from '@/composables/useHasPermission';
+import { useTableFilters } from '@/composables/useTableFilters';
 import { Permission } from '@/lib/permissions';
-import { create, index, show } from '@/routes/purchase-plans';
-import type { OrganizationalUnit, Paginated, PurchasePlan } from '@/types';
+import { create, deliver, index, show } from '@/routes/purchase-plans';
+import type {
+    Option,
+    OrganizationalUnit,
+    Paginated,
+    PurchasePlan,
+} from '@/types';
 
 defineOptions({
     layout: {
@@ -41,33 +42,34 @@ const props = defineProps<{
     filters: {
         fiscal_year: number | null;
         organizational_unit_id: number | null;
+        status: string | null;
     };
     fiscalYears: number[];
+    statuses: Option[];
     organizationalUnits: OrganizationalUnit[];
 }>();
-
-const ALL = 'all';
 
 const { formatCurrency, formatNumber } = useFormatters();
 const { hasPermission } = useHasPermission();
 const canCreate = hasPermission(Permission.ManageOwnPurchasePlans);
-const showUnitFilter = computed(() => props.organizationalUnits.length > 0);
+const canDeliver = hasPermission(Permission.DeliverPurchasePlans);
 
-// Los filtros viven en la URL (frontend-design §7).
-const applyFilters = (changes: Partial<typeof props.filters>): void => {
-    const query = { ...props.filters, ...changes };
+const { filters, hasActiveFilters, reset } = useTableFilters(
+    index.url(),
+    props.filters,
+);
 
-    router.get(
-        index.url(),
-        Object.fromEntries(
-            Object.entries(query).filter(([, value]) => value !== null),
-        ),
-        { preserveState: true, preserveScroll: true, replace: true },
-    );
-};
+const yearOptions = computed(() =>
+    props.fiscalYears.map((year) => ({ value: year, label: String(year) })),
+);
 
-const toFilterValue = (value: unknown): number | null =>
-    value === ALL || value === null ? null : Number(value);
+// Filtro por unidad solo para quien ve todos los planes.
+const unitOptions = computed(() =>
+    props.organizationalUnits.map((unit) => ({
+        value: unit.id,
+        label: unit.name,
+    })),
+);
 </script>
 
 <template>
@@ -88,59 +90,31 @@ const toFilterValue = (value: unknown): number | null =>
             </template>
         </PageHeader>
 
-        <div class="flex flex-wrap items-end gap-4">
-            <div class="grid gap-2">
-                <Label for="filter-year">Año fiscal</Label>
-                <Select
-                    :model-value="filters.fiscal_year ?? ALL"
-                    @update:model-value="
-                        (value) =>
-                            applyFilters({ fiscal_year: toFilterValue(value) })
-                    "
-                >
-                    <SelectTrigger id="filter-year" class="w-40">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem :value="ALL">Todos</SelectItem>
-                        <SelectItem
-                            v-for="year in fiscalYears"
-                            :key="year"
-                            :value="year"
-                        >
-                            {{ year }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-
-            <div v-if="showUnitFilter" class="grid gap-2">
-                <Label for="filter-unit">Unidad organizativa</Label>
-                <Select
-                    :model-value="filters.organizational_unit_id ?? ALL"
-                    @update:model-value="
-                        (value) =>
-                            applyFilters({
-                                organizational_unit_id: toFilterValue(value),
-                            })
-                    "
-                >
-                    <SelectTrigger id="filter-unit" class="w-72 max-w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem :value="ALL">Todas</SelectItem>
-                        <SelectItem
-                            v-for="unit in organizationalUnits"
-                            :key="unit.id"
-                            :value="unit.id"
-                        >
-                            {{ unit.name }}
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-        </div>
+        <TableFilters :active="hasActiveFilters" @reset="reset">
+            <SelectFilter
+                id="filter-year"
+                v-model="filters.fiscal_year"
+                label="Año fiscal"
+                :options="yearOptions"
+                trigger-class="sm:w-36"
+            />
+            <SelectFilter
+                v-if="unitOptions.length > 0"
+                id="filter-unit"
+                v-model="filters.organizational_unit_id"
+                label="Unidad organizativa"
+                all-label="Todas"
+                :options="unitOptions"
+                trigger-class="sm:w-72"
+            />
+            <SelectFilter
+                id="filter-status"
+                v-model="filters.status"
+                label="Estado"
+                :options="statuses"
+                trigger-class="sm:w-40"
+            />
+        </TableFilters>
 
         <Card class="gap-0 overflow-hidden py-0">
             <div class="overflow-x-auto">
@@ -150,25 +124,35 @@ const toFilterValue = (value: unknown): number | null =>
                             <TableHead class="pl-4">Año</TableHead>
                             <TableHead>Unidad organizativa</TableHead>
                             <TableHead>Estado</TableHead>
-                            <TableHead class="text-right">Productos</TableHead>
+                            <TableHead class="hidden text-right md:table-cell"
+                                >Productos</TableHead
+                            >
                             <TableHead class="text-right"
                                 >Costo total</TableHead
                             >
-                            <TableHead class="w-12 pr-4"
-                                ><span class="sr-only">Ver</span></TableHead
+                            <TableHead class="w-20 pr-4"
+                                ><span class="sr-only"
+                                    >Acciones</span
+                                ></TableHead
                             >
                         </TableRow>
                     </TableHeader>
                     <TableBody>
+                        <!-- Entregados: resaltados y al final de la lista. -->
                         <TableRow
                             v-for="plan in purchasePlans.data"
                             :key="plan.id"
+                            :class="
+                                plan.status.value === 'delivered'
+                                    ? 'bg-success/10 hover:bg-success/15'
+                                    : ''
+                            "
                         >
                             <TableCell class="pl-4 font-medium tabular-nums">{{
                                 plan.fiscal_year
                             }}</TableCell>
                             <TableCell
-                                class="max-w-96 truncate"
+                                class="max-w-40 truncate sm:max-w-96"
                                 :title="plan.organizational_unit?.name"
                             >
                                 {{ plan.organizational_unit?.name }}
@@ -176,23 +160,49 @@ const toFilterValue = (value: unknown): number | null =>
                             <TableCell
                                 ><PlanStatusBadge :status="plan.status"
                             /></TableCell>
-                            <TableCell class="text-right tabular-nums">{{
-                                formatNumber(plan.items_count)
-                            }}</TableCell>
+                            <TableCell
+                                class="hidden text-right tabular-nums md:table-cell"
+                                >{{ formatNumber(plan.items_count) }}</TableCell
+                            >
                             <TableCell
                                 class="text-right font-medium tabular-nums"
                             >
                                 {{ formatCurrency(plan.total_amount) }}
                             </TableCell>
                             <TableCell class="pr-4">
-                                <Button variant="ghost" size="icon-sm" as-child>
-                                    <Link
-                                        :href="show(plan.id)"
-                                        :aria-label="`Ver plan ${plan.fiscal_year} de ${plan.organizational_unit?.name}`"
+                                <div class="flex justify-end gap-1">
+                                    <ConfirmAction
+                                        v-if="
+                                            canDeliver &&
+                                            plan.status.value === 'submitted'
+                                        "
+                                        :url="deliver.url(plan.id)"
+                                        :title="`¿Marcar como entregado el plan ${plan.fiscal_year} de ${plan.organizational_unit?.name}?`"
+                                        description="El plan pasará al final del listado como entregado."
+                                        confirm-label="Marcar como entregado"
                                     >
-                                        <ChevronRight aria-hidden="true" />
-                                    </Link>
-                                </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            :aria-label="`Marcar como entregado el plan ${plan.fiscal_year} de ${plan.organizational_unit?.name}`"
+                                            title="Marcar como entregado"
+                                        >
+                                            <PackageCheck aria-hidden="true" />
+                                        </Button>
+                                    </ConfirmAction>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        as-child
+                                    >
+                                        <Link
+                                            :href="show(plan.id)"
+                                            :aria-label="`Ver plan ${plan.fiscal_year} de ${plan.organizational_unit?.name}`"
+                                        >
+                                            <ChevronRight aria-hidden="true" />
+                                        </Link>
+                                    </Button>
+                                </div>
                             </TableCell>
                         </TableRow>
                         <TableEmpty
@@ -200,12 +210,13 @@ const toFilterValue = (value: unknown): number | null =>
                             :colspan="6"
                         >
                             <div class="flex flex-col items-center gap-3">
-                                <span class="text-muted-foreground"
-                                    >Aún no hay planes de compra con estos
-                                    filtros.</span
-                                >
+                                <span class="text-muted-foreground">{{
+                                    hasActiveFilters
+                                        ? 'Ningún plan coincide con los filtros.'
+                                        : 'Aún no hay planes de compra.'
+                                }}</span>
                                 <Button
-                                    v-if="canCreate"
+                                    v-if="canCreate && !hasActiveFilters"
                                     variant="outline"
                                     size="sm"
                                     as-child

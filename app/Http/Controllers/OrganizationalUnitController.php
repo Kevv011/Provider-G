@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PermissionName;
+use App\Enums\RecordStatus;
 use App\Http\Requests\StoreOrganizationalUnitRequest;
 use App\Http\Requests\UpdateOrganizationalUnitRequest;
 use App\Http\Resources\OrganizationalUnitResource;
 use App\Models\OrganizationalUnit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
@@ -29,15 +31,28 @@ class OrganizationalUnitController extends Controller implements HasMiddleware
     /**
      * Lista el catálogo de unidades organizativas.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $search = $request->string('search')->trim()->value();
+        $status = $request->enum('status', RecordStatus::class);
+
         return Inertia::render('organizational-units/Index', [
             'organizationalUnits' => OrganizationalUnitResource::collection(
                 OrganizationalUnit::query()
                     ->withCount(['users', 'purchasePlans'])
+                    ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+                        ->whereLike('name', "%{$search}%")
+                        ->orWhereLike('code', "%{$search}%")))
+                    ->when($status, fn ($query) => $query->where('is_active', $status->isActive()))
                     ->orderBy('name')
                     ->paginate(15)
+                    ->withQueryString()
             ),
+            'filters' => [
+                'search' => $search,
+                'status' => $status?->value,
+            ],
+            'statuses' => RecordStatus::options(),
         ]);
     }
 
