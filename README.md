@@ -4,19 +4,35 @@ Aplicación web para controlar los **planes de compra anuales** de las Unidades 
 
 Es una aplicación de uso interno y cerrada: no existe registro público. Las cuentas las crea un administrador.
 
+EL DOCUMENTO SE ENCUENTRA EN ESTE PROYECTO DENTRO DE docs/Evalucion-Kevin-Arevalo.pdf
+
 ## Contenido
 
-1. [Funcionalidades](#funcionalidades)
-2. [Stack técnico](#stack-técnico)
-3. [Requisitos](#requisitos)
-4. [Instalación local](#instalación-local)
-5. [Usuarios de prueba](#usuarios-de-prueba)
-6. [Despliegue en producción](#despliegue-en-producción)
-7. [Roles y permisos](#roles-y-permisos)
-8. [Guía de módulos](#guía-de-módulos)
-9. [Reglas de negocio](#reglas-de-negocio)
-10. [Desarrollo y calidad de código](#desarrollo-y-calidad-de-código)
-11. [Respaldo de la base de datos](#respaldo-de-la-base-de-datos)
+- [ProviderG](#providerg)
+  - [Contenido](#contenido)
+  - [Funcionalidades](#funcionalidades)
+  - [Stack técnico](#stack-técnico)
+    - [Paquetes principales](#paquetes-principales)
+  - [Requisitos](#requisitos)
+  - [Instalación local](#instalación-local)
+    - [Notas para desarrollo](#notas-para-desarrollo)
+  - [Usuarios de prueba](#usuarios-de-prueba)
+  - [Despliegue en producción](#despliegue-en-producción)
+    - [Actualizar una instalación existente](#actualizar-una-instalación-existente)
+  - [Roles y permisos](#roles-y-permisos)
+  - [Guía de módulos](#guía-de-módulos)
+    - [Inicio](#inicio)
+    - [Planes de compra](#planes-de-compra)
+    - [Reportes](#reportes)
+    - [Productos](#productos)
+    - [Unidades organizativas](#unidades-organizativas)
+    - [Usuarios](#usuarios)
+    - [Roles](#roles)
+    - [Permisos](#permisos)
+    - [Ajustes de la cuenta](#ajustes-de-la-cuenta)
+  - [Reglas de negocio](#reglas-de-negocio)
+  - [Desarrollo y calidad de código](#desarrollo-y-calidad-de-código)
+  - [Respaldo de la base de datos](#respaldo-de-la-base-de-datos)
 
 ## Funcionalidades
 
